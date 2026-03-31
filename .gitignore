@@ -8,6 +8,9 @@ Cargo.lock
 # n8n
 n8n/data/
 
+# Cloned repos
+gastik_test_repo/
+
 # IDE
 .idea/
 .vscode/
