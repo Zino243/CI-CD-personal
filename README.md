@@ -122,3 +122,4 @@ Los workflows exportados están en `n8n/workflows/`. Para usar:
 - No subir `.env` a Git - está en `.gitignore`
 - Los workflows en `n8n/workflows/` están exportados sin credenciales
 - El directorio clonado se elimina y re-clona en cada ejecución
+# CI-CD-personal
