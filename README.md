@@ -1,37 +1,71 @@
 # Rust Backend Demo
 
-Backend en Rust (Axum) para ejecutar tests de un repositorio clonado dinámicamente.
+Backend en Rust con n8n para automatización de CI/CD.
 
-## Funcionalidad
+## Arquitectura
 
-1. Clona un repositorio privado de GitHub usando token de acceso
-2. Ejecuta `pnpm install` para instalar dependencias
-3. Ejecuta `pnpm test` para correr los tests
+```
+┌─────────────┐    push     ┌─────────┐         ┌──────────────┐
+│   GitHub    │ ──────────▶  │   n8n   │ ──────▶ │  Rust API   │
+└─────────────┘   (trigger)  └─────────┘  HTTP   └──────────────┘
+                                                      │
+                                                      ▼
+                                               pnpm test
+```
+
+## Componentes
+
+### Rust API (`/`)
+Backend que ejecuta tests de un repositorio clonado dinámicamente.
+
+**Funcionalidad:**
+1. Clona un repositorio privado de GitHub usando token
+2. Ejecuta `pnpm install`
+3. Ejecuta `pnpm test`
 4. Retorna el resultado via API REST
+
+### n8n (`/n8n`)
+Workflow de automatización que escucha eventos de GitHub.
+
+**Funcionalidad:**
+1. Detecta push a la rama `dev`
+2. Verifica que el commit開始 con `feat (p/main`
+3. Envía notificación a Telegram
+4. Llama al backend para ejecutar tests
+5. Envía resultado por Telegram
 
 ## Setup
 
-1. Copiar `.env.example` a `.env`:
-   ```bash
-   cp .env.example .env
-   ```
+### 1. Rust Backend
 
-2. Configurar variables en `.env`:
-   ```env
-   ADDRESS=0.0.0.0
-   PORT=8080
-   
-   GIT_TOKEN=tu_token_github
-   REPO_DIR=nombre_del_directorio
-   GITHUB_URL=https://github.com/USUARIO/REPO
-   
-   DIRECTORY_TEST=dev
-   ```
+```bash
+# Copiar configuración
+cp .env.example .env
 
-3. Instalar dependencias y correr:
-   ```bash
-   cargo run
-   ```
+# Editar .env con tus valores
+# GIT_TOKEN=tu_token_github
+# REPO_DIR=nombre_del_directorio
+# GITHUB_URL=https://github.com/USUARIO/REPO
+
+# Ejecutar
+cargo run
+```
+
+### 2. n8n
+
+```bash
+cd n8n
+
+# Copiar configuración
+cp .env.example .env
+
+# Editar .env con tus credenciales
+# N8N_BASIC_AUTH_USER=admin
+# N8N_BASIC_AUTH_PASSWORD=tu_password
+
+# Iniciar
+docker-compose up -d
+```
 
 ## API
 
@@ -39,7 +73,7 @@ Backend en Rust (Axum) para ejecutar tests de un repositorio clonado dinámicame
 |----------|--------|-------------|
 | `/run_tests` | GET | Ejecuta los tests del repositorio |
 
-### Respuesta exitosa (200)
+**Respuesta exitosa (200):**
 ```json
 {
   "success": true,
@@ -47,7 +81,7 @@ Backend en Rust (Axum) para ejecutar tests de un repositorio clonado dinámicame
 }
 ```
 
-### Respuesta fallida (500)
+**Respuesta fallida (500):**
 ```json
 {
   "success": false,
@@ -55,8 +89,36 @@ Backend en Rust (Axum) para ejecutar tests de un repositorio clonado dinámicame
 }
 ```
 
+## Variables de Entorno
+
+### Backend (`.env`)
+| Variable | Descripción |
+|----------|-------------|
+| `ADDRESS` | IP del servidor (default: 0.0.0.0) |
+| `PORT` | Puerto del servidor (default: 8080) |
+| `GIT_TOKEN` | Token de acceso GitHub |
+| `REPO_DIR` | Directorio temporal para clonar |
+| `GITHUB_URL` | URL del repositorio |
+| `DIRECTORY_TEST` | Rama a usar para tests |
+
+### n8n (`.env`)
+| Variable | Descripción |
+|----------|-------------|
+| `N8N_BASIC_AUTH_USER` | Usuario admin |
+| `N8N_BASIC_AUTH_PASSWORD` | Password admin |
+| `WEBHOOK_URL` | URL pública para webhooks |
+
+## Workflow Import
+
+Los workflows exportados están en `n8n/workflows/`. Para usar:
+
+1. Iniciar n8n
+2. Importar JSON desde `Workflows → Import`
+3. Configurar credenciales para cada nodo
+4. Guardar y activar
+
 ## Notas
 
-- El directorio del repositorio clonado se elimina y re-clona en cada ejecución
-- El token GitHub se usa para acceder a repositorios privados (formato: `https://TOKEN@github.com/...`)
 - No subir `.env` a Git - está en `.gitignore`
+- Los workflows en `n8n/workflows/` están exportados sin credenciales
+- El directorio clonado se elimina y re-clona en cada ejecución

@@ -5,6 +5,9 @@ Cargo.lock
 # Environment variables
 .env
 
+# n8n
+n8n/data/
+
 # IDE
 .idea/
 .vscode/
